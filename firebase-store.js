@@ -1,7 +1,7 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
   getFirestore, collection, doc, addDoc, setDoc, updateDoc, getDoc, onSnapshot,
-  query, where, serverTimestamp
+  query, where, getDocs, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { firebaseConfig, firebaseReady } from "./firebase-config.js";
@@ -83,6 +83,8 @@ onAuthStateChanged(auth, watchUser);
 window.pacilCloud = {
   createShop: async data => {
     const user = auth.currentUser;
+    const existing = await getDocs(query(collection(db, "shops"), where("ownerId", "==", user.uid)));
+    if (!existing.empty) throw new Error("Akun ini sudah memiliki warung.");
     const ref = await addDoc(collection(db, "shops"), { ...data, ownerId: user.uid, createdAt: serverTimestamp() });
     return ref.id;
   },
@@ -90,6 +92,7 @@ window.pacilCloud = {
     const ref = await addDoc(collection(db, "shops", shopId, "menu"), { ...item, createdAt: serverTimestamp() });
     return ref.id;
   },
+  updateShop: (shopId, fields) => updateDoc(doc(db, "shops", shopId), fields),
   setShopQr: (shopId, qr) => updateDoc(doc(db, "shops", shopId), { qr }),
   createOrders: orders => Promise.all(orders.map(async ({ id, ...order }) => {
     const ref = await addDoc(collection(db, "orders"), { ...order, buyerId: auth.currentUser.uid, createdAt: serverTimestamp() });
