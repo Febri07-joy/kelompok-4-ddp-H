@@ -1,12 +1,12 @@
-// Isi dari Firebase Console > Project settings > Your apps (Web app).
-// firebaseConfig berisi identitas proyek, bukan private key Admin.
+// Firebase Web app config for Pacil Food.
+// This client config identifies the Firebase project; never add Admin SDK keys here.
 export const firebaseConfig = {
-  apiKey: "GANTI_API_KEY",
-  authDomain: "GANTI_PROJECT_ID.firebaseapp.com",
-  projectId: "GANTI_PROJECT_ID",
-  storageBucket: "GANTI_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "GANTI_SENDER_ID",
-  appId: "GANTI_APP_ID"
+  apiKey: "AIzaSyBjEqBHegJIVZxfmz1yJB-ioInGvyCVg7s",
+  authDomain: "pacil-food.firebaseapp.com",
+  projectId: "pacil-food",
+  storageBucket: "pacil-food.firebasestorage.app",
+  messagingSenderId: "895190287012",
+  appId: "1:895190287012:web:38f8ed72049142c605dc31"
 };
 
-export const firebaseReady = !Object.values(firebaseConfig).some(v => v.startsWith("GANTI_"));
+export const firebaseReady = true;
