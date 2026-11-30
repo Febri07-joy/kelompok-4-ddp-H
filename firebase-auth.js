@@ -96,6 +96,21 @@ function showVerification(email, message) {
     <button class="btn light" style="width:100%;margin-top:8px" onclick="logoutPacil()">Keluar</button></section>`;
 }
 
+function revealApp() {
+  if (!window.pacilCloudReady) return;
+  appShell.classList.remove("hidden");
+  gate.classList.add("hidden");
+  const form = document.getElementById("profileForm");
+  if (form && !document.getElementById("logoutPacilButton")) {
+    form.insertAdjacentHTML("afterend", '<button id="logoutPacilButton" class="btn light" style="margin-top:12px" onclick="logoutPacil()">Keluar dari akun</button>');
+  }
+}
+
+window.addEventListener("pacil-cloud-ready", revealApp);
+window.addEventListener("pacil-cloud-error", () => {
+  gate.innerHTML = `<section class="authcard"><div class="authbrand">🍽️ Pacil Food</div><h1>Firestore belum siap</h1><p>Pastikan database sudah dibuat dan Security Rules sudah dipublikasikan.</p><button class="btn light" onclick="location.reload()">Coba lagi</button></section>`;
+});
+
 function allowUser(user) {
   const stored = JSON.parse(localStorage.getItem(`pacil-profile-${user.uid}`) || "null");
   const pendingProfile = JSON.parse(sessionStorage.getItem("pacil-pending-profile") || "null");
@@ -109,12 +124,9 @@ function allowUser(user) {
     location.reload();
     return;
   }
-  appShell.classList.remove("hidden");
-  gate.classList.add("hidden");
-  const form = document.getElementById("profileForm");
-  if (form && !document.getElementById("logoutPacilButton")) {
-    form.insertAdjacentHTML("afterend", '<button id="logoutPacilButton" class="btn light" style="margin-top:12px" onclick="logoutPacil()">Keluar dari akun</button>');
-  }
+  window.pacilCurrentUid = user.uid;
+  gate.innerHTML = `<section class="authcard"><div class="authbrand">🍽️ Pacil Food</div><h1>Menghubungkan data…</h1><p>Menyiapkan warung dan pesananmu.</p></section>`;
+  revealApp();
 }
 
 window.authView = mode => showForm(mode);
@@ -136,6 +148,7 @@ window.checkPacilVerification = async () => {
   } catch (error) { note(firebaseError(error), true); }
 };
 window.logoutPacil = async () => {
+  if (window.pacilPush) await window.pacilPush.disable().catch(() => {});
   await signOut(auth);
   localStorage.removeItem(PROFILE_KEY);
   location.reload();
