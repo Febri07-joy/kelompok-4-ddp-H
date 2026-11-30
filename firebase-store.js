@@ -46,8 +46,21 @@ window.pacilPush = {
 
 function publish() {
   const allOrders = new Map([...buyerOrders, ...sellerOrders].map(order => [order.id, order]));
+  let visibleNotices = remoteNotices;
+  const profile = JSON.parse(localStorage.getItem("pacil-profile-v2") || "null");
+  if (profile?.type === "seller") {
+    const grouped = new Map();
+    for (const notice of remoteNotices) {
+      const order = sellerOrders.find(item => item.id === notice.orderId);
+      const buyerId = notice.buyerId || order?.buyerId || notice.id;
+      const existing = grouped.get(buyerId);
+      if (existing) { existing.groupedIds.push(notice.id); existing.read = existing.read && notice.read; }
+      else grouped.set(buyerId, { ...notice, buyerId, groupedIds: [notice.id] });
+    }
+    visibleNotices = [...grouped.values()];
+  }
   window.dispatchEvent(new CustomEvent("pacil-cloud-state", {
-    detail: { shops, orders: [...allOrders.values()], notices: remoteNotices }
+    detail: { shops, orders: [...allOrders.values()], notices: visibleNotices }
   }));
   if (shopsLoaded && buyerLoaded && sellerLoaded && profileLoaded) {
     window.pacilCloudReady = true;
@@ -135,7 +148,7 @@ window.pacilCloud = {
     return ref.id;
   })),
   updateOrder: (id, fields) => updateDoc(doc(db, "orders", id), fields),
-  markNoticeRead: id => updateDoc(doc(db, "users", auth.currentUser.uid, "notifications", id), { read: true }),
+  markNoticeRead: ids => Promise.all((Array.isArray(ids) ? ids : [ids]).map(id => updateDoc(doc(db, "users", auth.currentUser.uid, "notifications", id), { read: true }))),
   deleteNotice: id => deleteDoc(doc(db, "users", auth.currentUser.uid, "notifications", id)),
   deleteNotices: ids => Promise.all(ids.map(id => deleteDoc(doc(db, "users", auth.currentUser.uid, "notifications", id)))),
   saveProfile: profile => setDoc(doc(db, "users", auth.currentUser.uid), {
