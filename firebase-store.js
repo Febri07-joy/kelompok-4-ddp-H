@@ -1,10 +1,11 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
   getFirestore, collection, doc, addDoc, setDoc, updateDoc, getDoc, onSnapshot,
-  query, where, getDocs, serverTimestamp
+  query, where, getDocs, deleteDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { firebaseConfig, firebaseReady } from "./firebase-config.js";
+import { firebaseConfig, firebaseReady, firebaseVapidKey } from "./firebase-config.js";
+import { getMessaging, getToken, deleteToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const db = getFirestore(app);
@@ -12,6 +13,33 @@ const auth = getAuth(app);
 let stopShops, stopBuyerOrders, stopSellerOrders;
 let shops = [], buyerOrders = [], sellerOrders = [], menuStops = new Map();
 let shopsLoaded = false, buyerLoaded = false, sellerLoaded = false, profileLoaded = false;
+let pushToken = "", pushUid = "", foregroundPushReady = false;
+
+async function setupPush(user, ask = false) {
+  if (!user || !("Notification" in window) || !(await isSupported())) throw new Error("Notifikasi push tidak didukung di browser ini.");
+  if (ask && Notification.permission !== "granted") await Notification.requestPermission();
+  if (Notification.permission !== "granted") throw new Error("Izinkan notifikasi di pengaturan browser.");
+  if (!firebaseVapidKey || firebaseVapidKey.startsWith("PASTE_")) throw new Error("Masukkan Web Push key dari Firebase Console ke firebase-config.js.");
+  const registration = await navigator.serviceWorker.register("/service-worker.js");
+  const messaging = getMessaging(app);
+  const token = await getToken(messaging, { vapidKey: firebaseVapidKey, serviceWorkerRegistration: registration });
+  const tokenId = encodeURIComponent(token);
+  await setDoc(doc(db, "users", user.uid, "fcmTokens", tokenId), { token, updatedAt: serverTimestamp() });
+  pushToken = token; pushUid = user.uid;
+  if (!foregroundPushReady) {
+    onMessage(messaging, payload => window.dispatchEvent(new CustomEvent("pacil-push-message", { detail: payload.data || {} })));
+    foregroundPushReady = true;
+  }
+  return token;
+}
+window.pacilPush = {
+  enable: () => setupPush(auth.currentUser, true),
+  disable: async () => {
+    if (pushUid && pushToken) await deleteDoc(doc(db, "users", pushUid, "fcmTokens", encodeURIComponent(pushToken)));
+    if (pushUid && (await isSupported())) await deleteToken(getMessaging(app));
+    pushToken = pushUid = "";
+  }
+};
 
 function publish() {
   const allOrders = new Map([...buyerOrders, ...sellerOrders].map(order => [order.id, order]));
@@ -36,6 +64,7 @@ function fail(error) {
 }
 
 async function watchUser(user) {
+  if (pushUid && (!user || pushUid !== user.uid)) { const oldUid = pushUid, oldToken = pushToken; pushUid = pushToken = ""; deleteDoc(doc(db, "users", oldUid, "fcmTokens", encodeURIComponent(oldToken))).catch(() => {}); }
   clearListeners();
   if (!user || !user.emailVerified) return;
   const uid = user.uid;
@@ -52,6 +81,7 @@ async function watchUser(user) {
     localStorage.setItem(`pacil-profile-${uid}`, JSON.stringify(profile));
     window.dispatchEvent(new CustomEvent("pacil-cloud-profile", { detail: profile }));
     profileLoaded = true; publish();
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") setupPush(user).catch(error => console.warn("Pacil Food push not registered:", error.message));
   } catch (error) { fail(error); return; }
 
   stopShops = onSnapshot(collection(db, "shops"), snapshot => {
