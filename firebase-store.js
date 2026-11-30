@@ -1,7 +1,7 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
   getFirestore, collection, doc, addDoc, setDoc, updateDoc, getDoc, onSnapshot,
-  query, where, getDocs, deleteDoc, serverTimestamp
+  query, where, getDocs, deleteDoc, serverTimestamp, orderBy, limit
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { firebaseConfig, firebaseReady, firebaseVapidKey } from "./firebase-config.js";
@@ -10,8 +10,8 @@ import { getMessaging, getToken, deleteToken, onMessage, isSupported } from "htt
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
-let stopShops, stopBuyerOrders, stopSellerOrders;
-let shops = [], buyerOrders = [], sellerOrders = [], menuStops = new Map();
+let stopShops, stopBuyerOrders, stopSellerOrders, stopNotices;
+let shops = [], buyerOrders = [], sellerOrders = [], remoteNotices = [], menuStops = new Map();
 let shopsLoaded = false, buyerLoaded = false, sellerLoaded = false, profileLoaded = false;
 let pushToken = "", pushUid = "", foregroundPushReady = false;
 
@@ -19,7 +19,7 @@ async function setupPush(user, ask = false) {
   if (!user || !("Notification" in window) || !(await isSupported())) throw new Error("Notifikasi push tidak didukung di browser ini.");
   if (ask && Notification.permission !== "granted") await Notification.requestPermission();
   if (Notification.permission !== "granted") throw new Error("Izinkan notifikasi di pengaturan browser.");
-  if (!firebaseVapidKey || firebaseVapidKey.startsWith("PASTE_")) throw new Error("Masukkan Web Push key dari Firebase Console ke firebase-config.js.");
+  if (!firebaseVapidKey || firebaseVapidKey.startsWith("PASTE_") || firebaseVapidKey.length < 80) throw new Error("Web Push key pada versi aplikasi ini belum terpasang. Pastikan firebase-config.js terbaru sudah di-commit dan deploy.");
   const registration = await navigator.serviceWorker.register("/service-worker.js");
   const messaging = getMessaging(app);
   const token = await getToken(messaging, { vapidKey: firebaseVapidKey, serviceWorkerRegistration: registration });
@@ -47,7 +47,7 @@ window.pacilPush = {
 function publish() {
   const allOrders = new Map([...buyerOrders, ...sellerOrders].map(order => [order.id, order]));
   window.dispatchEvent(new CustomEvent("pacil-cloud-state", {
-    detail: { shops, orders: [...allOrders.values()] }
+    detail: { shops, orders: [...allOrders.values()], notices: remoteNotices }
   }));
   if (shopsLoaded && buyerLoaded && sellerLoaded && profileLoaded) {
     window.pacilCloudReady = true;
@@ -56,9 +56,9 @@ function publish() {
 }
 
 function clearListeners() {
-  [stopShops, stopBuyerOrders, stopSellerOrders, ...menuStops.values()].forEach(stop => stop?.());
-  stopShops = stopBuyerOrders = stopSellerOrders = null;
-  menuStops.clear(); shops = []; buyerOrders = []; sellerOrders = [];
+  [stopShops, stopBuyerOrders, stopSellerOrders, stopNotices, ...menuStops.values()].forEach(stop => stop?.());
+  stopShops = stopBuyerOrders = stopSellerOrders = stopNotices = null;
+  menuStops.clear(); shops = []; buyerOrders = []; sellerOrders = []; remoteNotices = [];
   shopsLoaded = buyerLoaded = sellerLoaded = profileLoaded = false;
 }
 
@@ -106,6 +106,9 @@ async function watchUser(user) {
   stopBuyerOrders = onSnapshot(query(collection(db, "orders"), where("buyerId", "==", uid)), snap => {
     buyerOrders = snap.docs.map(d => ({ id: d.id, ...d.data() })); buyerLoaded = true; publish();
   }, fail);
+  stopNotices = onSnapshot(query(collection(db, "users", uid, "notifications"), orderBy("createdAt", "desc"), limit(100)), snap => {
+    remoteNotices = snap.docs.map(d => { const n = d.data(); return { id: d.id, ...n, time: n.createdAt?.toDate?.().toLocaleString("id-ID") || "Baru saja" }; }); publish();
+  }, fail);
   stopSellerOrders = onSnapshot(query(collection(db, "orders"), where("ownerId", "==", uid)), snap => {
     sellerOrders = snap.docs.map(d => ({ id: d.id, ...d.data() })); sellerLoaded = true; publish();
   }, fail);
@@ -132,6 +135,9 @@ window.pacilCloud = {
     return ref.id;
   })),
   updateOrder: (id, fields) => updateDoc(doc(db, "orders", id), fields),
+  markNoticeRead: id => updateDoc(doc(db, "users", auth.currentUser.uid, "notifications", id), { read: true }),
+  deleteNotice: id => deleteDoc(doc(db, "users", auth.currentUser.uid, "notifications", id)),
+  deleteNotices: ids => Promise.all(ids.map(id => deleteDoc(doc(db, "users", auth.currentUser.uid, "notifications", id)))),
   saveProfile: profile => setDoc(doc(db, "users", auth.currentUser.uid), {
     name: profile.name, status: profile.status, type: profile.type, photo: profile.photo || "", updatedAt: serverTimestamp()
   }, { merge: true })
