@@ -9,6 +9,6 @@ export const firebaseConfig = {
   appId: "1:895190287012:web:38f8ed72049142c605dc31"
 };
 
-export const firebaseVapidKey = "PASTE_PUBLIC_VAPID_KEY_FROM_FIREBASE_CONSOLE";
+export const firebaseVapidKey = "BHx3Rf6F9w7a1a5efN9ppeHDR5Z5lg8nzYJwOAS42iOWuyprX2UYw-WhxwE1hOTZYLHY_QO6_j_Lz3e_9u_nCXk";
 
 export const firebaseReady = true;
