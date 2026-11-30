@@ -26,6 +26,8 @@ async function setupPush(user, ask = false) {
   const tokenId = encodeURIComponent(token);
   await setDoc(doc(db, "users", user.uid, "fcmTokens", tokenId), { token, updatedAt: serverTimestamp() });
   pushToken = token; pushUid = user.uid;
+  localStorage.setItem(`pacil-push-enabled-${user.uid}`, "1");
+  window.dispatchEvent(new CustomEvent("pacil-push-ready", { detail: { uid: user.uid } }));
   if (!foregroundPushReady) {
     onMessage(messaging, payload => window.dispatchEvent(new CustomEvent("pacil-push-message", { detail: payload.data || {} })));
     foregroundPushReady = true;
@@ -37,6 +39,7 @@ window.pacilPush = {
   disable: async () => {
     if (pushUid && pushToken) await deleteDoc(doc(db, "users", pushUid, "fcmTokens", encodeURIComponent(pushToken)));
     if (pushUid && (await isSupported())) await deleteToken(getMessaging(app));
+    localStorage.removeItem(`pacil-push-enabled-${pushUid}`);
     pushToken = pushUid = "";
   }
 };
