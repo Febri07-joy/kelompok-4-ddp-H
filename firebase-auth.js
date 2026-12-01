@@ -23,17 +23,17 @@ function showForm(mode = "login", message = "") {
   view = mode;
   const signup = mode === "signup";
   gate.innerHTML = `<form class="authcard" id="authForm">
-    <div class="authbrand">🍽️ Pacil Food</div>
+    <div class="authbrand"><img src="/pacils-food-logo.jpg" alt="Logo Pacil Food"><span>Pacil Food<small>Kantin kampus, pesan lebih praktis</small></span></div>
     <h1>${signup ? "Buat akun" : "Login"}</h1>
-    <p class="muted">${signup ? "Daftar dengan email aktif. Email harus diverifikasi sebelum masuk." : "Masuk menggunakan akun terverifikasi."}</p>
+    <p class="muted">${signup ? "Buat akun sekali, pilih peran, lalu pesan atau kelola warung." : "Masuk untuk melihat menu dan memperbarui pesananmu."}</p>
     <div id="authMessage" class="authmsg ${message ? "" : "hidden"}">${message}</div>
-    ${signup ? `<div class="field"><label>Nama lengkap</label><input id="authName" required minlength="2" maxlength="50" autocomplete="name"></div>
-      <div class="field"><label>Status</label><select id="authStatus"><option>Mahasiswa</option><option>Dosen</option><option>Staff</option><option>Visitor / Pengunjung</option></select></div>
-      <div class="field"><label>Mode akun</label><select id="authRole"><option value="buyer">Pembeli</option><option value="seller">Penjual</option></select></div>` : ""}
-    <div class="field"><label>Email</label><input id="authEmail" type="email" required autocomplete="email"></div>
-    <div class="field"><label>Password</label><input id="authPass" type="password" required minlength="8" autocomplete="${signup ? "new-password" : "current-password"}" placeholder="Minimal 8 karakter"></div>
-    ${signup ? `<div class="field"><label>Ulangi password</label><input id="authConfirm" type="password" required minlength="8" autocomplete="new-password"></div>` : ""}
-    <button class="btn primary" style="width:100%" type="submit">${signup ? "Daftar" : "Login"}</button>
+    ${signup ? `<div class="field"><label for="authName">Nama lengkap</label><input id="authName" required minlength="2" maxlength="50" autocomplete="name" placeholder="Contoh: Sari Wulandari"></div>
+      <div class="field"><label for="authStatus">Status di kampus</label><select id="authStatus"><option>Mahasiswa</option><option>Dosen</option><option value="Staff">Staf</option><option>Penjual kantin</option><option>Visitor / Pengunjung</option></select><small class="hint">Pilih status yang paling sesuai denganmu.</small></div>
+      <div class="field"><label for="authRole">Peran di Pacil Food</label><select id="authRole"><option value="buyer">Pembeli · pesan makanan kantin</option><option value="seller">Penjual · kelola warung dan pesanan</option></select><small class="hint">Pilihan ini mengatur menu yang tampil setelah login.</small></div>` : ""}
+    <div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" required autocomplete="email" placeholder="nama@email.com"></div>
+    <div class="field"><label for="authPass">Password</label><input id="authPass" type="password" required minlength="8" autocomplete="${signup ? "new-password" : "current-password"}" placeholder="${signup ? "Minimal 8 karakter" : "Masukkan password"}"></div>
+    ${signup ? `<div class="field"><label for="authConfirm">Ulangi password</label><input id="authConfirm" type="password" required minlength="8" autocomplete="new-password" placeholder="Ketik ulang password"></div>` : ""}
+    <button class="btn primary" style="width:100%" type="submit">${signup ? "Buat akun Pacil Food" : "Masuk ke Pacil Food"}</button>
     <div class="authrow"><button class="btn light" type="button" onclick="authView('${signup ? "login" : "signup"}')">${signup ? "Sudah punya akun? Login" : "Buat akun baru"}</button></div>
     ${signup ? "" : `<button class="btn light" type="button" onclick="resetPacilPassword()">Lupa password?</button>`}
   </form>`;
@@ -88,7 +88,7 @@ async function submitForm(event) {
 }
 
 function showVerification(email, message) {
-  gate.innerHTML = `<section class="authcard"><div class="authbrand">🍽️ Pacil Food</div>
+  gate.innerHTML = `<section class="authcard"><div class="authbrand"><img src="/pacils-food-logo.jpg" alt="Logo Pacil Food"><span>Pacil Food<small>Kantin kampus</small></span></div>
     <h1>Verifikasi email</h1><div id="authMessage" class="authmsg">${message} ${email}</div>
     <p class="muted">Periksa juga folder spam. Akun belum bisa masuk sebelum email diverifikasi.</p>
     <button class="btn primary" style="width:100%" onclick="checkPacilVerification()">Saya sudah verifikasi</button>
@@ -125,7 +125,7 @@ function allowUser(user) {
     return;
   }
   window.pacilCurrentUid = user.uid;
-  gate.innerHTML = `<section class="authcard"><div class="authbrand">🍽️ Pacil Food</div><h1>Menghubungkan data…</h1><p>Menyiapkan warung dan pesananmu.</p></section>`;
+  gate.innerHTML = `<section class="authcard"><div class="authbrand"><img src="/pacils-food-logo.jpg" alt="Logo Pacil Food"><span>Pacil Food<small>Kantin kampus</small></span></div><h1>Menyiapkan akunmu…</h1><p>Memuat warung, menu, dan pesanan dengan aman.</p></section>`;
   revealApp();
 }
 
