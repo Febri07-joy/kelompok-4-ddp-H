@@ -95,6 +95,14 @@ async function watchUser(user) {
     }
     localStorage.setItem("pacil-profile-v2", JSON.stringify(profile));
     localStorage.setItem(`pacil-profile-${uid}`, JSON.stringify(profile));
+    if (profile.type === "buyer") {
+      setDoc(doc(db, "publicProfiles", uid), {
+        name: profile.name || "Pembeli", status: profile.status || "Mahasiswa", type: "buyer",
+        photo: profile.photo || "", updatedAt: serverTimestamp()
+      }, { merge: true }).catch(error => console.warn("Profil publik pembeli belum tersinkron:", error.message));
+    } else {
+      deleteDoc(doc(db, "publicProfiles", uid)).catch(() => {});
+    }
     window.dispatchEvent(new CustomEvent("pacil-cloud-profile", { detail: profile }));
     profileLoaded = true; publish();
     if (typeof Notification !== "undefined" && Notification.permission === "granted") setupPush(user).catch(error => console.warn("Pacil Food push not registered:", error.message));
@@ -185,9 +193,16 @@ window.pacilCloud = {
   markNoticeRead: ids => Promise.all((Array.isArray(ids) ? ids : [ids]).map(id => updateDoc(doc(db, "users", auth.currentUser.uid, "notifications", id), { read: true }))),
   deleteNotice: id => deleteDoc(doc(db, "users", auth.currentUser.uid, "notifications", id)),
   deleteNotices: ids => Promise.all(ids.map(id => deleteDoc(doc(db, "users", auth.currentUser.uid, "notifications", id)))),
-  saveProfile: profile => setDoc(doc(db, "users", auth.currentUser.uid), {
-    name: profile.name, status: profile.status, type: profile.type, photo: profile.photo || "", updatedAt: serverTimestamp()
-  }, { merge: true })
+  saveProfile: async profile => {
+    const uid = auth.currentUser.uid;
+    await setDoc(doc(db, "users", uid), {
+      name: profile.name, status: profile.status, type: profile.type, photo: profile.photo || "", updatedAt: serverTimestamp()
+    }, { merge: true });
+    if (profile.type === "buyer") await setDoc(doc(db, "publicProfiles", uid), {
+      name: profile.name, status: profile.status, type: "buyer", photo: profile.photo || "", updatedAt: serverTimestamp()
+    }, { merge: true });
+    else await deleteDoc(doc(db, "publicProfiles", uid)).catch(() => {});
+  }
 };
 
 const updateNoticeUi = window.updateNotices;
