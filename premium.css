@@ -141,3 +141,6 @@ body { background: radial-gradient(ellipse at 90% 0, #e7eee5 0, transparent 32re
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Live dashboard and notification polish */
+.live-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:11px}.live-state,.live-strip time{display:inline-flex;align-items:center;min-height:30px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:12px;font-weight:750}.live-state[data-state="live"]{color:#17624a;background:#e6f3e9;border-color:#cfe4d2}.live-state[data-state="offline"]{color:#9b3332;background:#fff0ed;border-color:#f0d2ce}.live-state[data-state="waiting"]{color:#805400;background:#fff5db;border-color:#f0e1ad}.live-strip time{font-variant-numeric:tabular-nums;color:#34445c}.notice-summary{display:block;margin-top:3px}.notice-section-title{margin:14px 2px 7px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}.notice-empty{display:grid;justify-items:center;gap:5px;padding:28px 12px;color:var(--muted);text-align:center}.notice-empty span{font-size:30px}.notice-empty b{color:var(--ink)}.notice-empty small{font-size:12px}
