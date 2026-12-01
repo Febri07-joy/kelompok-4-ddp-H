@@ -11,4 +11,7 @@ export const firebaseConfig = {
 
 export const firebaseVapidKey = "BHx3Rf6F9w7a1a5efN9ppeHDR5Z5lg8nzYJwOAS42iOWuyprX2UYw-WhxwE1hOTZYLHY_QO6_j_Lz3e_9u_nCXk";
 
+// Fill this after deploying cloudflare-worker/src/index.js. Never put service-account JSON here.
+export const firebasePushApiUrl = "https://gentle-mouse-6967pacils-food-push.joyimmanuelsilabanfebri.workers.dev/";
+
 export const firebaseReady = true;
