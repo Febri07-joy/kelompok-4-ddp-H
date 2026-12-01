@@ -11,7 +11,7 @@ importScripts('https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js'
 firebase.initializeApp({ apiKey: 'AIzaSyBjEqBHegJIVZxfmz1yJB-ioInGvyCVg7s', authDomain: 'pacil-food.firebaseapp.com', projectId: 'pacil-food', storageBucket: 'pacil-food.firebasestorage.app', messagingSenderId: '895190287012', appId: '1:895190287012:web:38f8ed72049142c605dc31' });
 const messaging = firebase.messaging();
 const CACHE = 'pacils-food-v15';
-const FILES = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/firebase-auth.js', '/firebase-config.js', '/firebase-store.js', '/pacils-food-logo.jpg'];
+const FILES = ['/', '/index.html', '/premium.css', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/firebase-auth.js', '/firebase-config.js', '/firebase-store.js', '/pacils-food-logo.jpg'];
 
 async function syncAppBadge(count) {
   try {
@@ -47,7 +47,7 @@ function cacheResponse(request, response) {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
   const path = new URL(event.request.url).pathname;
-  const liveFile = path === '/' || /\/(?:index\.html|firebase-config\.js|firebase-store\.js|firebase-auth\.js)$/.test(path);
+  const liveFile = path === '/' || /\/(?:index\.html|premium\.css|firebase-config\.js|firebase-store\.js|firebase-auth\.js)$/.test(path);
   if (liveFile) {
     event.respondWith(fetch(event.request).then(response => cacheResponse(event.request, response).then(() => response)).catch(() => caches.match(event.request)));
     return;
