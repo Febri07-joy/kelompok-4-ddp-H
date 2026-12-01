@@ -4,7 +4,7 @@ import {
   query, where, getDocs, deleteDoc, serverTimestamp, orderBy, limit
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { firebaseConfig, firebaseReady, firebaseVapidKey } from "./firebase-config.js";
+import { firebaseConfig, firebaseReady, firebaseVapidKey, firebasePushApiUrl } from "./firebase-config.js";
 import { getMessaging, getToken, deleteToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
@@ -129,6 +129,32 @@ async function watchUser(user) {
 
 onAuthStateChanged(auth, watchUser);
 
+async function sendPushEvent(event, orderId) {
+  if (!firebasePushApiUrl || firebasePushApiUrl.startsWith("PASTE_")) return;
+  const user = auth.currentUser;
+  if (!user) return;
+  const response = await fetch(firebasePushApiUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + await user.getIdToken() },
+    body: JSON.stringify({ event, orderId })
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.error || "Push Worker menolak event (" + response.status + ").");
+  }
+  const result = await response.json();
+  const noDevice = (result.results || []).some(item => !item.duplicate && !item.sent);
+  if (noDevice) window.dispatchEvent(new CustomEvent("pacil-push-error", { detail: "Notifikasi tersimpan, tetapi penerima belum punya perangkat dengan izin push aktif." }));
+  return result;
+}
+
+function sendPushQuietly(event, orderId) {
+  sendPushEvent(event, orderId).catch(error => {
+    console.warn("Pacil Food push belum terkirim:", error.message);
+    window.dispatchEvent(new CustomEvent("pacil-push-error", { detail: error.message }));
+  });
+}
+
 window.pacilCloud = {
   createShop: async data => {
     const user = auth.currentUser;
@@ -145,9 +171,16 @@ window.pacilCloud = {
   setShopQr: (shopId, qr) => updateDoc(doc(db, "shops", shopId), { qr }),
   createOrders: orders => Promise.all(orders.map(async ({ id, ...order }) => {
     const ref = await addDoc(collection(db, "orders"), { ...order, buyerId: auth.currentUser.uid, createdAt: serverTimestamp() });
+    sendPushQuietly("order_placed", ref.id);
     return ref.id;
   })),
-  updateOrder: (id, fields) => updateDoc(doc(db, "orders", id), fields),
+  updateOrder: async (id, fields) => {
+    await updateDoc(doc(db, "orders", id), fields);
+    if (fields.payment === "Menunggu konfirmasi penjual") sendPushQuietly("payment_submitted", id);
+    else if (fields.payment === "Dikonfirmasi penjual") sendPushQuietly("payment_confirmed", id);
+    else if (fields.etaMinutes !== undefined) sendPushQuietly("eta_updated", id);
+    else if (fields.status) sendPushQuietly("status_changed", id);
+  },
   markNoticeRead: ids => Promise.all((Array.isArray(ids) ? ids : [ids]).map(id => updateDoc(doc(db, "users", auth.currentUser.uid, "notifications", id), { read: true }))),
   deleteNotice: id => deleteDoc(doc(db, "users", auth.currentUser.uid, "notifications", id)),
   deleteNotices: ids => Promise.all(ids.map(id => deleteDoc(doc(db, "users", auth.currentUser.uid, "notifications", id)))),
@@ -155,3 +188,19 @@ window.pacilCloud = {
     name: profile.name, status: profile.status, type: profile.type, photo: profile.photo || "", updatedAt: serverTimestamp()
   }, { merge: true })
 };
+
+const updateNoticeUi = window.updateNotices;
+if (typeof updateNoticeUi === "function") window.updateNotices = function () {
+  updateNoticeUi();
+  const count = Number(document.getElementById("noticeCount")?.textContent || 0);
+  if ("setAppBadge" in navigator) {
+    const result = count ? navigator.setAppBadge(count) : navigator.clearAppBadge?.();
+    result?.catch?.(() => {});
+  }
+  navigator.serviceWorker?.controller?.postMessage({ type: "PACIL_BADGE_SYNC", count });
+};
+window.addEventListener("pacil-push-error", event => {
+  const message = String(event.detail || "Notifikasi push gagal dikirim.");
+  console.error("Pacil Food push:", message);
+  if (typeof window.toast === "function") window.toast("Push: " + message);
+});
