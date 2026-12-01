@@ -102,6 +102,24 @@ body { background: radial-gradient(ellipse at 90% 0, #e7eee5 0, transparent 32re
 .seller-profile h3 { margin: 0; color: var(--green); font-size: 21px; }
 .seller-profile p { color: var(--muted); }
 .seller-profile .btn { width: 100%; }
+.shop-icon { flex: 0 0 58px; width: 58px; height: 58px; overflow: hidden; border-radius: 16px; }
+.shop-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.shop-profile-editor { display: flex; align-items: center; gap: 14px; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: #f5f8f2; }
+.shop-profile-editor img, .shop-profile-editor > span { display: grid; place-items: center; flex: 0 0 72px; width: 72px; height: 72px; border-radius: 20px; object-fit: cover; background: #e5eee3; font-size: 32px; }
+.shop-profile-editor small { display: block; margin-top: 4px; }
+.shop-order-title { justify-content: flex-start; margin-bottom: 12px; }
+.shop-order-title > img { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 15px; object-fit: cover; }
+.order-items { display: grid; gap: 8px; margin: 12px 0; }
+.order-item { display: flex; align-items: center; gap: 11px; padding: 8px; border-radius: 13px; background: #fff; }
+.order-item > img, .order-item-fallback { flex: 0 0 62px; width: 62px; height: 62px; border-radius: 11px; object-fit: contain; background: #f3f4ee; }
+.order-item-fallback { display: grid; place-items: center; background: #f0f2eb; font-size: 26px; }
+.order-item > div { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.order-item > div b { overflow-wrap: anywhere; }
+.order-item small { color: var(--muted); }
+.order-item > strong { white-space: nowrap; color: var(--green2); }
+.shop-menu-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.shop-menu-row img, .shop-menu-row .order-item-fallback { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 10px; object-fit: contain; background: #f3f4ee; }
+.shop-menu-row b { flex: 1; }
 @media (max-width: 740px) {
   .wrap { padding: 12px 13px 112px; }
   .top { margin: -12px -13px 12px; padding: 11px 13px; }
