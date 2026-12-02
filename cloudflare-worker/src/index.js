@@ -8,10 +8,15 @@ function json(body, status, cors = {}) {
 
 function corsFor(request, env) {
   const origin = request.headers.get("Origin") || "";
-  const allowed = String(env.APP_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean);
-  if (!origin || !allowed.includes(origin)) return null;
+  if (!origin) return null;
+  const allowed = String(env.APP_ORIGINS || "").split(",").map(value => {
+    try { return new URL(value.trim()).origin; } catch { return ""; }
+  }).filter(Boolean);
+  let requestOrigin;
+  try { requestOrigin = new URL(origin).origin; } catch { return null; }
+  if (!allowed.includes(requestOrigin)) return null;
   return {
-    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Origin": requestOrigin,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "86400",
@@ -103,7 +108,7 @@ async function firestoreRequest(path, accessToken, options = {}) {
     headers: { authorization: "Bearer " + accessToken, ...(options.request?.headers || {}) }
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error("Firestore request failed (" + response.status + ").");
+  if (!response.ok) throw new Error("Firestore request failed (" + response.status + "): " + (body.error?.message || "cek izin Firestore dan project ID."));
   return body;
 }
 
@@ -122,17 +127,17 @@ function makeEvent(event, order, uid, orderId) {
   const buyerThread = "order_" + orderId;
 
   if (event === "order_placed" && isBuyer && order.status === "Pesanan baru") return [
-    { uid: order.ownerId, thread: sellerThread, title: "Pesanan baru dari " + (order.buyer || "pembeli"), body: items + " · " + amount, buyerId: order.buyerId, buyerName: order.buyer, url: detailUrl },
+    { uid: order.ownerId, thread: sellerThread, title: "Pesanan baru dari " + (order.buyer || "pembeli"), body: items + " · " + amount, buyerId: order.buyerId, buyerName: order.buyer, buyerPhoto: order.buyerPhoto || "", url: detailUrl },
     { uid: order.buyerId, thread: buyerThread, title: "Pesanan diterima", body: "Pesananmu di " + order.shop + " sudah dikirim ke penjual.", buyerId: order.buyerId, buyerName: order.buyer, url: detailUrl }
   ];
   if (event === "payment_submitted" && isBuyer && order.payment === "Menunggu konfirmasi penjual") return [
-    { uid: order.ownerId, thread: sellerThread, title: "Pembayaran dari " + (order.buyer || "pembeli"), body: items + " · Pembeli mengabarkan sudah membayar · " + amount, buyerId: order.buyerId, buyerName: order.buyer, url: detailUrl }
+    { uid: order.ownerId, thread: sellerThread, title: "Pembayaran dari " + (order.buyer || "pembeli"), body: items + " · Pembeli mengabarkan sudah membayar · " + amount, buyerId: order.buyerId, buyerName: order.buyer, buyerPhoto: order.buyerPhoto || "", url: detailUrl }
   ];
   if (event === "payment_confirmed" && isSeller && order.payment === "Dikonfirmasi penjual") return [
     { uid: order.buyerId, thread: buyerThread, title: "Pembayaran dikonfirmasi", body: "Pembayaran pesananmu di " + order.shop + " telah dikonfirmasi.", buyerId: order.buyerId, buyerName: order.buyer, url: detailUrl }
   ];
   if (event === "eta_updated" && isSeller && [1, 2, 5, 8, 10, 12, 15, 18, 20, 25, 30, 45, 60].includes(Number(order.etaMinutes))) return [
-    { uid: order.buyerId, thread: buyerThread, title: "Estimasi pesanan", body: "Pesanan dari " + order.shop + " diperkirakan selesai dalam " + order.etaMinutes + " menit.", buyerId: order.buyerId, buyerName: order.buyer, url: detailUrl }
+    { uid: order.buyerId, thread: buyerThread, title: "⏱ Estimasi siap pesanan", body: "Pesananmu dari " + order.shop + " diperkirakan siap dalam " + order.etaMinutes + " menit.", buyerId: order.buyerId, buyerName: order.buyer, url: detailUrl }
   ];
   if (event === "status_changed" && isSeller && ["Sedang disiapkan", "Siap diambil"].includes(order.status)) return [
     { uid: order.buyerId, thread: buyerThread, title: order.status === "Siap diambil" ? "Pesananmu telah selesai" : "Pesanan sedang disiapkan", body: order.status === "Siap diambil" ? "Pesanan dari " + order.shop + " sudah selesai dan siap diambil di kantin." : "Warung " + order.shop + " sedang menyiapkan pesananmu.", buyerId: order.buyerId, buyerName: order.buyer, url: detailUrl }
@@ -153,7 +158,7 @@ async function writeNoticeAndSend(notice, orderId, event, accessToken, env) {
   const now = new Date();
   const fields = firestoreFields({
     title: notice.title, body: notice.body, text: notice.title + " — " + notice.body,
-    url: notice.url, orderId, buyerId: notice.buyerId || "", buyerName: notice.buyerName || "",
+    url: notice.url, orderId, buyerId: notice.buyerId || "", buyerName: notice.buyerName || "", buyerPhoto: notice.buyerPhoto || "",
     read: false, fingerprint, createdAt: now
   });
   const document = { fields };
@@ -176,7 +181,7 @@ async function writeNoticeAndSend(notice, orderId, event, accessToken, env) {
   const tokenDocs = await firestoreRequest(collectionPath + "?pageSize=500", accessToken, { projectId: env.FIREBASE_PROJECT_ID });
   const tokens = (tokenDocs.documents || []).map(doc => value(doc.fields?.token)).filter(Boolean);
   const tag = notice.thread;
-  let sent = 0;
+  let sent = 0, failures = [];
   for (const token of tokens) {
     const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/messages:send", {
       method: "POST",
@@ -188,12 +193,19 @@ async function writeNoticeAndSend(notice, orderId, event, accessToken, env) {
       } })
     });
     if (response.ok) sent++;
+    else {
+      const problem = await response.json().catch(() => ({}));
+      failures.push(problem.error?.message || "FCM menolak token (" + response.status + ").");
+    }
   }
-  return { sent, stored: true };
+  return { sent, registered: tokens.length, failures: failures.slice(0, 3), stored: true };
 }
 
 export default {
   async fetch(request, env) {
+    if (request.method === "GET" && !request.headers.get("Origin")) {
+      return json({ ok: true, service: "Pacil Food push Worker" }, 200);
+    }
     const cors = corsFor(request, env);
     if (request.method === "OPTIONS") return cors ? new Response(null, { status: 204, headers: cors }) : json({ error: "Origin tidak diizinkan." }, 403);
     if (!cors) return json({ error: "Origin tidak diizinkan." }, 403);
