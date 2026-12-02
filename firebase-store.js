@@ -153,7 +153,7 @@ async function sendPushEvent(event, orderId) {
   }
   const result = await response.json();
   const noDevice = (result.results || []).some(item => !item.duplicate && !item.sent);
-  if (noDevice) window.dispatchEvent(new CustomEvent("pacil-push-error", { detail: "Notifikasi tersimpan, tetapi penerima belum punya perangkat dengan izin push aktif." }));
+  if (noDevice) console.info("Pacil Food: notifikasi masuk aplikasi tersimpan; penerima belum memiliki token push aktif.");
   return result;
 }
 
@@ -176,6 +176,7 @@ window.pacilCloud = {
     const ref = await addDoc(collection(db, "shops", shopId, "menu"), { ...item, createdAt: serverTimestamp() });
     return ref.id;
   },
+  updateMenu: (shopId, menuId, fields) => updateDoc(doc(db, "shops", shopId, "menu", menuId), fields),
   updateShop: (shopId, fields) => updateDoc(doc(db, "shops", shopId), fields),
   setShopQr: (shopId, qr) => updateDoc(doc(db, "shops", shopId), { qr }),
   createOrders: orders => Promise.all(orders.map(async ({ id, ...order }) => {
@@ -225,5 +226,5 @@ if (typeof updateNoticeUi === "function") window.updateNotices = function () {
 window.addEventListener("pacil-push-error", event => {
   const message = String(event.detail || "Notifikasi push gagal dikirim.");
   console.error("Pacil Food push:", message);
-  if (typeof window.toast === "function") window.toast("Push: " + message);
+
 });
