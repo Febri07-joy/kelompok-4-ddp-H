@@ -144,7 +144,8 @@ async function sendPushEvent(event, orderId) {
   const response = await fetch(firebasePushApiUrl, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + await user.getIdToken() },
-    body: JSON.stringify({ event, orderId })
+    body: JSON.stringify({ event, orderId }),
+    signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(12000) : undefined
   });
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
@@ -175,7 +176,6 @@ window.pacilCloud = {
     const ref = await addDoc(collection(db, "shops", shopId, "menu"), { ...item, createdAt: serverTimestamp() });
     return ref.id;
   },
-  updateMenu: (shopId, itemId, fields) => updateDoc(doc(db, "shops", shopId, "menu", itemId), fields),
   updateShop: (shopId, fields) => updateDoc(doc(db, "shops", shopId), fields),
   setShopQr: (shopId, qr) => updateDoc(doc(db, "shops", shopId), { qr }),
   createOrders: orders => Promise.all(orders.map(async ({ id, ...order }) => {
@@ -185,10 +185,17 @@ window.pacilCloud = {
   })),
   updateOrder: async (id, fields) => {
     await updateDoc(doc(db, "orders", id), fields);
-    if (fields.payment === "Menunggu konfirmasi penjual") sendPushQuietly("payment_submitted", id);
-    else if (fields.payment === "Dikonfirmasi penjual") sendPushQuietly("payment_confirmed", id);
-    else if (fields.etaMinutes !== undefined) sendPushQuietly("eta_updated", id);
-    else if (fields.status) sendPushQuietly("status_changed", id);
+    let event = fields.payment === "Menunggu konfirmasi penjual" ? "payment_submitted"
+      : fields.payment === "Dikonfirmasi penjual" ? "payment_confirmed"
+      : fields.etaMinutes !== undefined ? "eta_updated"
+      : fields.status ? "status_changed" : "";
+    if (!event) return { saved: true, push: null };
+    try { return { saved: true, push: await sendPushEvent(event, id) }; }
+    catch (error) {
+      console.warn("Status pesanan tersimpan, notifikasi push gagal:", error.message);
+      window.dispatchEvent(new CustomEvent("pacil-push-error", { detail: error.message }));
+      return { saved: true, pushError: error.message };
+    }
   },
   markNoticeRead: ids => Promise.all((Array.isArray(ids) ? ids : [ids]).map(id => updateDoc(doc(db, "users", auth.currentUser.uid, "notifications", id), { read: true }))),
   deleteNotice: id => deleteDoc(doc(db, "users", auth.currentUser.uid, "notifications", id)),
