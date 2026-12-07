@@ -475,3 +475,13 @@ def api_notices_delete(request):
     if ids:
         Notice.objects.filter(recipient=request.user, id__in=ids).delete()
     return JsonResponse({"ok": True})
+
+@require_POST
+def api_delete_menu(request, shop_id, item_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Silakan login terlebih dahulu."}, status=401)
+
+    shop = get_object_or_404(Shop, id=shop_id, owner=request.user)
+    item = get_object_or_404(MenuItem, id=item_id, shop=shop)
+    item.delete()
+    return JsonResponse({"ok": True})

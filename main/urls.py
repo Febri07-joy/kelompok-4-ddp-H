@@ -17,4 +17,5 @@ urlpatterns = [
     path("api/orders/<int:order_id>/", views.api_update_order, name="api_update_order"),
     path("api/notices/read/", views.api_notices_read, name="api_notices_read"),
     path("api/notices/delete/", views.api_notices_delete, name="api_notices_delete"),
+    path("api/shops/<int:shop_id>/menu/<int:item_id>/delete/", views.api_delete_menu, name="api_delete_menu"),
 ]
