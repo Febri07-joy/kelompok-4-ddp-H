@@ -13,4 +13,22 @@ Aplikasi web pemesanan makanan kantin berbasis Django dengan dukungan akun pembe
 1. Aktifkan *virtual environment*:
    ```bash
    source env/Scripts/activate
-   
+   ```
+2. Pasang dependensi:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Jalankan migrasi database:
+   ```bash
+   python manage.py migrate
+   ```
+4. Jalankan server lokal:
+   ```bash
+   python manage.py runserver
+   ```
+5. Buka `[http://127.0.0.1:8000/](http://127.0.0.1:8000/)` di browser (atau `[http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/)` untuk Django Admin).
+
+## Menjalankan Pengujian Otomatis
+```bash
+python manage.py test main
+```
