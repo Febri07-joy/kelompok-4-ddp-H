@@ -47,3 +47,45 @@ class ModelTests(TestCase):
         self.assertEqual(order.total, 36000)
         self.assertFalse(notice.read)
         self.assertEqual(notice.order, order)
+
+class AuthApiTests(TestCase):
+    def post_json(self, url, payload):
+        return self.client.post(
+            url,
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+
+    def test_register_me_update_profile_dan_logout(self):
+        res = self.post_json(
+            "/api/auth/register/",
+            {
+                "username": "mahasiswa1",
+                "password": "secret123",
+                "name": "Ani",
+                "role": "buyer",
+                "status": "Mahasiswa",
+            },
+        )
+        self.assertEqual(res.status_code, 201)
+        self.assertTrue(res.json()["authenticated"])
+
+        me = self.client.get("/api/auth/me/")
+        self.assertEqual(me.status_code, 200)
+        self.assertEqual(me.json()["profile"]["name"], "Ani")
+
+        upd = self.post_json("/api/auth/profile/", {"name": "Ani Putri", "status": "Dosen"})
+        self.assertEqual(upd.status_code, 200)
+        self.assertEqual(upd.json()["profile"]["name"], "Ani Putri")
+
+        out = self.post_json("/api/auth/logout/", {})
+        self.assertEqual(out.status_code, 200)
+        self.assertFalse(self.client.get("/api/auth/me/").json()["authenticated"])
+
+    def test_login_gagal_jika_password_salah(self):
+        User.objects.create_user(username="user_uji", password="benar123")
+        res = self.post_json(
+            "/api/auth/login/",
+            {"username": "user_uji", "password": "salah"},
+        )
+        self.assertEqual(res.status_code, 400)
