@@ -89,3 +89,59 @@ class AuthApiTests(TestCase):
             {"username": "user_uji", "password": "salah"},
         )
         self.assertEqual(res.status_code, 400)
+
+class ShopOrderApiTests(TestCase):
+    def setUp(self):
+        self.seller = User.objects.create_user(username="seller1", password="password123")
+        self.buyer = User.objects.create_user(username="buyer1", password="password123")
+        UserProfile.objects.create(user=self.seller, name="Warung A", role="seller")
+        UserProfile.objects.create(user=self.buyer, name="Citra", role="buyer")
+
+    def post_json(self, url, payload=None):
+        return self.client.post(
+            url,
+            data=json.dumps(payload or {}),
+            content_type="application/json",
+        )
+
+    def test_alur_warung_menu_dan_hapus_menu(self):
+        self.client.force_login(self.seller)
+        res_shop = self.post_json("/api/shops/", {"name": "Kantin Fasilkom", "category": "Minuman"})
+        self.assertEqual(res_shop.status_code, 201)
+        shop_id = res_shop.json()["id"]
+
+        res_menu = self.post_json(
+            f"/api/shops/{shop_id}/menu/",
+            {"name": "Es Teh Manis", "price": 5000, "desc": "Segar"},
+        )
+        self.assertEqual(res_menu.status_code, 201)
+        item_id = res_menu.json()["id"]
+
+        res_del = self.post_json(f"/api/shops/{shop_id}/menu/{item_id}/delete/")
+        self.assertEqual(res_del.status_code, 200)
+        self.assertEqual(MenuItem.objects.count(), 0)
+
+    def test_buat_pesanan_dan_batalkan_pesanan(self):
+        shop = Shop.objects.create(owner=self.seller, name="Warung Sate", category="Makanan")
+        self.client.force_login(self.buyer)
+
+        res_order = self.post_json(
+            "/api/orders/",
+            {
+                "orders": [
+                    {
+                        "shopId": shop.id,
+                        "items": [{"name": "Sate Ayam", "price": 20000, "qty": 2}],
+                        "note": "Tanpa bawang",
+                    }
+                ]
+            },
+        )
+        self.assertEqual(res_order.status_code, 201)
+        order_id = res_order.json()["ids"][0]
+        self.assertEqual(Order.objects.count(), 1)
+        self.assertEqual(Notice.objects.filter(recipient=self.seller).count(), 1)
+
+        res_cancel = self.post_json(f"/api/orders/{order_id}/cancel/")
+        self.assertEqual(res_cancel.status_code, 200)
+        self.assertEqual(Order.objects.count(), 0)
