@@ -2,6 +2,12 @@ from django.contrib import admin
 from .models import MenuItem, Notice, Order, Shop, UserProfile
 
 
+class MenuItemInline(admin.TabularInline):
+    model = MenuItem
+    extra = 0
+    fields = ("name", "price", "promo", "desc")
+
+
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "name", "role", "status")
@@ -13,6 +19,7 @@ class UserProfileAdmin(admin.ModelAdmin):
 class ShopAdmin(admin.ModelAdmin):
     list_display = ("name", "category", "owner", "created_at")
     search_fields = ("name", "category", "owner__username")
+    inlines = [MenuItemInline]
 
 
 @admin.register(MenuItem)
