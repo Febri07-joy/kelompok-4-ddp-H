@@ -485,3 +485,25 @@ def api_delete_menu(request, shop_id, item_id):
     item = get_object_or_404(MenuItem, id=item_id, shop=shop)
     item.delete()
     return JsonResponse({"ok": True})
+
+@require_POST
+def api_cancel_order(request, order_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Silakan login terlebih dahulu."}, status=401)
+
+    order = get_object_or_404(Order.objects.select_related("shop"), id=order_id, buyer=request.user)
+    if order.status != "Pesanan baru":
+        return JsonResponse(
+            {"error": "Pesanan tidak bisa dibatalkan karena sudah diproses penjual."},
+            status=400,
+        )
+
+    Notice.objects.create(
+        recipient=order.shop.owner,
+        buyer_name=order.buyer_name,
+        buyer_photo=order.buyer_photo,
+        title=f"Pesanan dibatalkan oleh {order.buyer_name}",
+        body=f"Pesanan #{order.id} di {order.shop.name} telah dibatalkan pembeli.",
+    )
+    order.delete()
+    return JsonResponse({"ok": True})

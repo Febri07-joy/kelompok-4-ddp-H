@@ -18,4 +18,5 @@ urlpatterns = [
     path("api/notices/read/", views.api_notices_read, name="api_notices_read"),
     path("api/notices/delete/", views.api_notices_delete, name="api_notices_delete"),
     path("api/shops/<int:shop_id>/menu/<int:item_id>/delete/", views.api_delete_menu, name="api_delete_menu"),
+    path("api/orders/<int:order_id>/cancel/", views.api_cancel_order, name="api_cancel_order"),
 ]
