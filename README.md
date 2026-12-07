@@ -1,24 +1,16 @@
-Pacil Food (versi Django minimal)
+# Pacil Food
 
-Menjalankan lokal di Windows PowerShell:
+Aplikasi web pemesanan makanan kantin berbasis Django dengan dukungan akun pembeli dan penjual (warung), pengelolaan menu, pelacakan status pesanan, notifikasi, serta panel Django Admin.
 
-1. python -m venv .venv
-2. .venv\Scripts\Activate.ps1
-3. pip install -r requirements.txt
-4. python manage.py migrate
-5. python manage.py runserver
-6. Buka http://127.0.0.1:8000
+## Fitur Utama
+- **Autentikasi Pengguna:** Daftar, masuk, keluar, dan ubah profil (Pembeli & Penjual) berbasis Django Auth.
+- **Manajemen Warung & Menu (Penjual):** Buat/ubah profil warung, unggah QR pembayaran, serta tambah, ubah, dan hapus menu.
+- **Pencarian & Pemesanan (Pembeli):** Cari menu, filter makanan/minuman, urutkan harga, buat pesanan dengan catatan, konfirmasi pembayaran, dan batalkan pesanan baru.
+- **Notifikasi & Status Pesanan:** Pembaruan status pesanan (`Pesanan baru`, `Sedang disiapkan`, `Siap diambil`) beserta estimasi waktu siap.
+- **Django Admin:** Pengelolaan data `UserProfile`, `Shop` (dengan daftar `MenuItem` inline), `Order`, dan `Notice`.
 
-Deploy pada layanan yang mendukung Procfile:
-
-- Build/install: pip install -r requirements.txt
-- Start command: Procfile akan menjalankan migrasi, mengumpulkan aset statis,
-  lalu menjalankan Gunicorn.
-- Atur DJANGO_SECRET_KEY dengan nilai rahasia acak.
-- Atur DJANGO_ALLOWED_HOSTS ke hostname aplikasi, dipisahkan koma.
-- Pada layanan yang filesystem-nya sementara, file SQLite dapat hilang saat
-  instance diganti. Database terkelola diperlukan agar data deploy persisten.
-
-Versi awal ini menggunakan SQLite di sisi Django, tetapi data katalog/pesanan
-aplikasi masih disimpan di localStorage browser. Firebase dan push notification
-belum digunakan.
+## Cara Menjalankan di Lokal
+1. Aktifkan *virtual environment*:
+   ```bash
+   source env/Scripts/activate
+   
