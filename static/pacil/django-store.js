@@ -120,6 +120,21 @@
         body: JSON.stringify({ ids }),
       });
     },
+    async deleteMenu(shopId, itemId) {
+      const res = await api(
+        `/api/shops/${encodeURIComponent(shopId)}/menu/${encodeURIComponent(itemId)}/delete/`,
+        { method: "POST" }
+      );
+      setTimeout(() => syncState(true), 200);
+      return res;
+    },
+    async cancelOrder(orderId) {
+      const res = await api(`/api/orders/${encodeURIComponent(orderId)}/cancel/`, {
+        method: "POST",
+      });
+      setTimeout(() => syncState(true), 200);
+      return res;
+    },
   });
 
   window.addEventListener("pacil-cloud-profile", startSync);
