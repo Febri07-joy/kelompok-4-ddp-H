@@ -1,5 +1,12 @@
 (function () {
   let pollTimer = null;
+  let lastStateJson = "";
+
+  function isUserTyping() {
+    const el = document.activeElement;
+    if (!el) return false;
+    return ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
+  }
 
   async function api(url, options = {}) {
     if (typeof window.pacilApi === "function") {
@@ -11,12 +18,19 @@
     return data;
   }
 
-  async function syncState() {
+  async function syncState(force = false) {
+    if (!force && isUserTyping()) return null;
     try {
       const state = await api("/api/state/");
-      window.pacilCloudReady = true;
-      window.dispatchEvent(new CustomEvent("pacil-cloud-state", { detail: state }));
-      window.dispatchEvent(new CustomEvent("pacil-cloud-ready"));
+      const nextJson = JSON.stringify(state);
+      const changed = nextJson !== lastStateJson;
+      lastStateJson = nextJson;
+
+      if (!window.pacilCloudReady || force || changed) {
+        window.pacilCloudReady = true;
+        window.dispatchEvent(new CustomEvent("pacil-cloud-state", { detail: state }));
+        window.dispatchEvent(new CustomEvent("pacil-cloud-ready"));
+      }
       return state;
     } catch (err) {
       window.dispatchEvent(new CustomEvent("pacil-cloud-error", { detail: err }));
@@ -25,11 +39,11 @@
   }
 
   function startSync() {
-    syncState();
+    syncState(true);
     clearInterval(pollTimer);
     pollTimer = setInterval(() => {
-      if (!document.hidden && navigator.onLine) {
-        syncState();
+      if (!document.hidden && navigator.onLine && !isUserTyping()) {
+        syncState(false);
       }
     }, 10000);
   }
@@ -40,7 +54,7 @@
         method: "POST",
         body: JSON.stringify(shop),
       });
-      setTimeout(syncState, 200);
+      setTimeout(() => syncState(true), 200);
       return res.id;
     },
     async updateShop(id, fields) {
@@ -48,7 +62,7 @@
         method: "POST",
         body: JSON.stringify(fields),
       });
-      setTimeout(syncState, 200);
+      setTimeout(() => syncState(true), 200);
       return res;
     },
     async setShopQr(id, qr) {
@@ -56,7 +70,7 @@
         method: "POST",
         body: JSON.stringify({ qr }),
       });
-      setTimeout(syncState, 200);
+      setTimeout(() => syncState(true), 200);
       return res;
     },
     async addMenu(shopId, item) {
@@ -64,7 +78,7 @@
         method: "POST",
         body: JSON.stringify(item),
       });
-      setTimeout(syncState, 200);
+      setTimeout(() => syncState(true), 200);
       return res.id;
     },
     async updateMenu(shopId, itemId, fields) {
@@ -75,7 +89,7 @@
           body: JSON.stringify(fields),
         }
       );
-      setTimeout(syncState, 200);
+      setTimeout(() => syncState(true), 200);
       return res;
     },
     async createOrders(orders) {
@@ -83,7 +97,7 @@
         method: "POST",
         body: JSON.stringify({ orders }),
       });
-      setTimeout(syncState, 200);
+      setTimeout(() => syncState(true), 200);
       return res.ids;
     },
     async updateOrder(id, fields) {
@@ -91,7 +105,7 @@
         method: "POST",
         body: JSON.stringify(fields),
       });
-      setTimeout(syncState, 200);
+      setTimeout(() => syncState(true), 200);
       return res;
     },
     async markNoticeRead(ids) {
@@ -109,7 +123,7 @@
   });
 
   window.addEventListener("pacil-cloud-profile", startSync);
-  window.addEventListener("online", syncState);
+  window.addEventListener("online", () => syncState(false));
   if (window.pacilCurrentUid && !String(window.pacilCurrentUid).startsWith("local-")) {
     startSync();
   }
