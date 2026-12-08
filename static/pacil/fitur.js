@@ -69,7 +69,7 @@
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Klik lagi untuk membatalkan'; return; }
       persist(c => c.cancelOrder(o.id), () => db.orders = db.orders.filter(x => x.id !== o.id), () => { go('orders'); toast('Pesanan dibatalkan'); });
     }));
-    if (o.status === 'Siap diambil') for (const it of o.items || []) {
+    if (['Siap diambil', 'Selesai'].includes(o.status)) for (const it of o.items || []) {
       const row = document.createElement('div');
       row.textContent = `Rating ${it.name}: `;
       for (let n = 1; n <= 5; n++) {
