@@ -352,7 +352,12 @@ def api_create_orders(request):
         if shop.closed or shop.items.filter(soldOut=True, id__in=[i.get("itemId") for i in items]).exists():
             return JsonResponse({"error": "Warung tutup atau menu habis."}, status=400)
         total = sum(int(i.get("price", 0)) * int(i.get("qty", 0)) for i in items)
-        payment = "Menunggu pembayaran" if shop.qr else "Bayar saat ambil"
+        allowed_methods = ("Tunai", "QRIS")
+        default_method = "QRIS" if shop.qr else "Tunai"
+        payment_method = str(entry.get("paymentMethod", "")).strip()
+        if payment_method not in allowed_methods:
+            payment_method = default_method
+        payment = "Bayar saat ambil" if payment_method == "Tunai" else "Menunggu pembayaran"
 
         order = Order.objects.create(
             shop=shop,
@@ -364,6 +369,7 @@ def api_create_orders(request):
             total=total,
             status="Pesanan baru",
             payment=payment,
+            payment_method=payment_method,
         )
         created_ids.append(str(order.id))
 
