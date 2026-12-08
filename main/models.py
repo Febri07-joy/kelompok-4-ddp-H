@@ -56,6 +56,11 @@ class Order(models.Model):
         ("Selesai", "Selesai"),
     ]
 
+    PAYMENT_METHOD_CHOICES = [
+        ("Tunai", "Tunai"),
+        ("QRIS", "QRIS"),
+    ]
+
     shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="orders")
     buyer = models.ForeignKey(User, on_delete=models.CASCADE, related_name="orders")
     buyer_name = models.CharField(max_length=100)
@@ -66,6 +71,9 @@ class Order(models.Model):
     total = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=50, choices=STATUS_CHOICES, default="Pesanan baru")
     payment = models.CharField(max_length=60, default="Bayar saat ambil")
+    payment_method = models.CharField(
+        max_length=20, choices=PAYMENT_METHOD_CHOICES, default="Tunai"
+    )
     eta_minutes = models.PositiveIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
