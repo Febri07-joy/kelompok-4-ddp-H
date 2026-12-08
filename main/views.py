@@ -353,11 +353,19 @@ def api_create_orders(request):
             return JsonResponse({"error": "Warung tutup atau menu habis."}, status=400)
         total = sum(int(i.get("price", 0)) * int(i.get("qty", 0)) for i in items)
         allowed_methods = ("Tunai", "QRIS")
-        default_method = "QRIS" if shop.qr else "Tunai"
-        payment_method = str(entry.get("paymentMethod", "")).strip()
+        payment_method = str(entry.get("paymentMethod", "Tunai")).strip()
         if payment_method not in allowed_methods:
-            payment_method = default_method
-        payment = "Bayar saat ambil" if payment_method == "Tunai" else "Menunggu pembayaran"
+            payment_method = "Tunai"
+
+        if payment_method == "QRIS":
+            if not entry.get("qrisConfirmed"):
+                return JsonResponse(
+                    {"error": "Konfirmasi pembayaran QRIS terlebih dahulu sebelum mengirim pesanan."},
+                    status=400,
+                )
+            payment = "Menunggu konfirmasi penjual"
+        else:
+            payment = "Bayar saat ambil"
 
         order = Order.objects.create(
             shop=shop,
