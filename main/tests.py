@@ -145,3 +145,23 @@ class ShopOrderApiTests(TestCase):
         res_cancel = self.post_json(f"/api/orders/{order_id}/cancel/")
         self.assertEqual(res_cancel.status_code, 200)
         self.assertEqual(Order.objects.count(), 0)
+    def test_pilih_metode_pembayaran_saat_pesan(self):
+        shop = Shop.objects.create(owner=self.seller, name="Warung Kopi", category="Minuman")
+        self.client.force_login(self.buyer)
+
+        res = self.post_json(
+            "/api/orders/",
+            {
+                "orders": [
+                    {
+                        "shopId": shop.id,
+                        "items": [{"name": "Kopi Susu", "price": 15000, "qty": 1}],
+                        "paymentMethod": "QRIS",
+                    }
+                ]
+            },
+        )
+        self.assertEqual(res.status_code, 201)
+        order = Order.objects.get(id=res.json()["ids"][0])
+        self.assertEqual(order.payment_method, "QRIS")
+        self.assertEqual(order.payment, "Menunggu pembayaran")
