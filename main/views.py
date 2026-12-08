@@ -85,6 +85,7 @@ def serialize_order(order):
         "total": order.total,
         "status": order.status,
         "payment": order.payment,
+        "paymentMethod": order.payment_method,
         "etaMinutes": order.eta_minutes,
         "time": format_time(order.created_at),
     }
