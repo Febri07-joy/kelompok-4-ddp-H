@@ -31,8 +31,8 @@ class MenuItemAdmin(admin.ModelAdmin):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("id", "shop", "buyer_name", "total", "status", "payment", "created_at")
-    list_filter = ("status", "payment", "shop")
+    list_display = ("id", "shop", "buyer_name", "total", "payment_method", "status", "payment", "created_at")
+    list_filter = ("status", "payment", "payment_method", "shop")
     search_fields = ("buyer_name", "shop__name", "note")
 
 
