@@ -401,7 +401,7 @@ def api_update_order(request, order_id):
     if data is None:
         return JsonResponse({"error": "Format data tidak valid."}, status=400)
 
-    if isinstance(data.get("ratings"), dict) and is_buyer and order.status == "Siap diambil":
+    if isinstance(data.get("ratings"), dict) and is_buyer and order.status in ("Siap diambil", "Selesai"):
         order.ratings = {str(k): n for k, n in data["ratings"].items() if n in (1, 2, 3, 4, 5)}
 
     if "payment" in data:
@@ -443,15 +443,15 @@ def api_update_order(request, order_id):
 
     if "status" in data and is_seller:
         new_status = str(data["status"])
-        if new_status in ("Pesanan baru", "Sedang disiapkan", "Siap diambil"):
+        if new_status in ("Pesanan baru", "Diterima", "Sedang disiapkan", "Siap diambil", "Selesai"):
             order.status = new_status
-            if new_status == "Sedang disiapkan":
+            if new_status == "Diterima":
                 Notice.objects.create(
                     recipient=order.buyer,
                     order=order,
                     buyer_name=order.buyer_name,
-                    title="Pesanan sedang disiapkan",
-                    body=f"Warung {order.shop.name} sedang menyiapkan pesananmu.",
+                    title="Pesanan diterima penjual",
+                    body=f"Warung {order.shop.name} sudah menerima pesananmu.",
                 )
             elif new_status == "Siap diambil":
                 Notice.objects.create(
