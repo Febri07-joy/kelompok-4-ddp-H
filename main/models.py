@@ -25,6 +25,7 @@ class Shop(models.Model):
     photo = models.TextField(blank=True, default="")
     qr = models.TextField(blank=True, default="")
     emoji = models.CharField(max_length=16, default="🏪")
+    closed = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -39,6 +40,7 @@ class MenuItem(models.Model):
     photo = models.TextField(blank=True, default="")
     promo = models.CharField(max_length=120, blank=True, default="")
     emoji = models.CharField(max_length=16, default="🍽️")
+    soldOut = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -58,6 +60,7 @@ class Order(models.Model):
     buyer_photo = models.TextField(blank=True, default="")
     note = models.TextField(blank=True, default="")
     items = models.JSONField(default=list)
+    ratings = models.JSONField(blank=True, default=dict)
     total = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=50, choices=STATUS_CHOICES, default="Pesanan baru")
     payment = models.CharField(max_length=60, default="Bayar saat ambil")

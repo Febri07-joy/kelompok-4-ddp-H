@@ -37,7 +37,11 @@ def serialize_profile(user):
 
 
 def serialize_menu(item):
+    stars = [r[str(item.id)] for r in Order.objects.filter(shop_id=item.shop_id).values_list("ratings", flat=True) if str(item.id) in r]
     return {
+        "soldOut": item.soldOut,
+        "ratingCount": len(stars),
+        "ratingAvg": round(sum(stars) / len(stars), 1) if stars else 0,
         "id": str(item.id),
         "name": item.name,
         "price": item.price,
@@ -59,6 +63,7 @@ def serialize_shop(shop):
         "category": shop.category,
         "photo": shop.photo,
         "qr": shop.qr,
+        "closed": shop.closed,
         "emoji": shop.emoji,
         "items": [serialize_menu(item) for item in shop.items.all().order_by("id")],
     }
@@ -66,6 +71,7 @@ def serialize_shop(shop):
 
 def serialize_order(order):
     return {
+        "ratings": order.ratings,
         "id": str(order.id),
         "shopId": str(order.shop_id),
         "ownerId": str(order.shop.owner_id),
@@ -259,6 +265,8 @@ def api_update_shop(request, shop_id):
         shop.photo = str(data["photo"] or "")
     if "qr" in data:
         shop.qr = str(data["qr"] or "")
+    if "closed" in data:
+        shop.closed = bool(data["closed"])
     shop.save()
     return JsonResponse({"ok": True, "shop": serialize_shop(shop)})
 
@@ -319,6 +327,8 @@ def api_update_menu(request, shop_id, item_id):
         item.promo = str(data["promo"] or "").strip()[:120]
     if "photo" in data:
         item.photo = str(data["photo"] or "")
+    if "soldOut" in data:
+        item.soldOut = bool(data["soldOut"])
     item.save()
     return JsonResponse({"ok": True, "item": serialize_menu(item)})
 
@@ -338,6 +348,8 @@ def api_create_orders(request):
     for entry in data["orders"]:
         shop = get_object_or_404(Shop, id=entry.get("shopId"))
         items = entry.get("items") or []
+        if shop.closed or shop.items.filter(soldOut=True, id__in=[i.get("itemId") for i in items]).exists():
+            return JsonResponse({"error": "Warung tutup atau menu habis."}, status=400)
         total = sum(int(i.get("price", 0)) * int(i.get("qty", 0)) for i in items)
         payment = "Menunggu pembayaran" if shop.qr else "Bayar saat ambil"
 
@@ -388,6 +400,9 @@ def api_update_order(request, order_id):
     data = parse_json(request)
     if data is None:
         return JsonResponse({"error": "Format data tidak valid."}, status=400)
+
+    if isinstance(data.get("ratings"), dict) and is_buyer and order.status == "Siap diambil":
+        order.ratings = {str(k): n for k, n in data["ratings"].items() if n in (1, 2, 3, 4, 5)}
 
     if "payment" in data:
         new_payment = str(data["payment"])
