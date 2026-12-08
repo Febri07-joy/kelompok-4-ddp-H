@@ -149,7 +149,8 @@ class ShopOrderApiTests(TestCase):
         shop = Shop.objects.create(owner=self.seller, name="Warung Kopi", category="Minuman")
         self.client.force_login(self.buyer)
 
-        res = self.post_json(
+        # QRIS tanpa konfirmasi harus ditolak
+        res_fail = self.post_json(
             "/api/orders/",
             {
                 "orders": [
@@ -161,7 +162,24 @@ class ShopOrderApiTests(TestCase):
                 ]
             },
         )
-        self.assertEqual(res.status_code, 201)
-        order = Order.objects.get(id=res.json()["ids"][0])
+        self.assertEqual(res_fail.status_code, 400)
+        self.assertEqual(Order.objects.count(), 0)
+
+        # QRIS dengan konfirmasi harus berhasil
+        res_ok = self.post_json(
+            "/api/orders/",
+            {
+                "orders": [
+                    {
+                        "shopId": shop.id,
+                        "items": [{"name": "Kopi Susu", "price": 15000, "qty": 1}],
+                        "paymentMethod": "QRIS",
+                        "qrisConfirmed": True,
+                    }
+                ]
+            },
+        )
+        self.assertEqual(res_ok.status_code, 201)
+        order = Order.objects.get(id=res_ok.json()["ids"][0])
         self.assertEqual(order.payment_method, "QRIS")
-        self.assertEqual(order.payment, "Menunggu pembayaran")
+        self.assertEqual(order.payment, "Menunggu konfirmasi penjual")
