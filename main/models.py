@@ -52,6 +52,8 @@ class Order(models.Model):
         ("Pesanan baru", "Pesanan baru"),
         ("Sedang disiapkan", "Sedang disiapkan"),
         ("Siap diambil", "Siap diambil"),
+        ("Diterima", "Diterima"),
+        ("Selesai", "Selesai"),
     ]
 
     shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="orders")
